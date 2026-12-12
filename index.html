@@ -162,6 +162,33 @@ dialog::backdrop{background:rgba(5,18,16,.92)}
 dialog img{max-width:92vw;max-height:78vh;border-radius:8px}
 dialog button{margin:0 0 10px auto;display:flex}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* gentle motion: switched off for visitors who ask their device to reduce motion */
+@media(prefers-reduced-motion:no-preference){
+ .hero>img{animation:settle 9s cubic-bezier(.2,.6,.2,1) both}
+ .hero .wrap>*{animation:rise .9s cubic-bezier(.2,.7,.2,1) both}
+ .hero .wrap>p{animation-delay:.18s}
+ .hero .wrap>.actions{animation-delay:.34s}
+ .reveal{opacity:0;translate:0 24px;transition:opacity .8s ease,translate .8s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0s)}
+ .reveal.in{opacity:1;translate:0 0}
+ .btn,.logos a,.amen article,.services article{transition:transform .3s ease,box-shadow .3s ease,border-color .3s ease,filter .3s ease,opacity .8s ease,translate .8s ease}
+ .ph img{transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+ nav a{background:linear-gradient(var(--brass),var(--brass)) left bottom/0 2px no-repeat;transition:background-size .3s ease}
+ nav a:hover{background-size:100% 2px}
+ details[open] p{animation:rise .4s ease both}
+ nav.open{animation:drop .25s ease both}
+ dialog[open]{animation:drop .3s ease both}
+ @media(hover:hover){
+  .btn:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(12,38,33,.18)}
+  .logos a:hover,.amen article:hover,.services article:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(12,38,33,.1);border-color:var(--brass)}
+  .ph:hover img{transform:scale(1.05)}
+ }
+}
+header{transition:box-shadow .3s ease}
+header.scrolled{box-shadow:0 8px 24px rgba(12,38,33,.1)}
+@keyframes settle{from{transform:scale(1.09)}to{transform:scale(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes drop{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
 </style>
 </head>
 <body>
@@ -344,6 +371,37 @@ nav.addEventListener("click", e => { if (e.target.tagName === "A") setMenu(false
 addEventListener("keydown", e => { if (e.key === "Escape") setMenu(false); });
 if ("IntersectionObserver" in window)
   new IntersectionObserver(([e]) => document.querySelector(".float").classList.toggle("hide", e.isIntersecting)).observe(document.querySelector("footer"));
+
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const head = document.querySelector("header");
+const shade = () => head.classList.toggle("scrolled", scrollY > 8);
+addEventListener("scroll", shade, {passive:true});
+shade();
+if (!calm && "IntersectionObserver" in window) {
+  const count = el => {
+    const full = el.textContent, num = parseInt(full, 10), tail = full.replace(/^\d+/, "");
+    const start = performance.now();
+    const step = now => {
+      const t = Math.min(Math.max((now - start) / 1400, 0), 1);
+      el.textContent = Math.round(num * (1 - Math.pow(1 - t, 3))) + tail;
+      if (t < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  };
+  const seen = new IntersectionObserver(entries => entries.forEach(e => {
+    if (!e.isIntersecting) return;
+    seen.unobserve(e.target);
+    e.target.classList.add("in");
+    e.target.querySelectorAll("strong").forEach(n => { if (e.target.closest(".facts")) count(n); });
+  }), {rootMargin:"0px 0px -40px 0px"});
+  document.querySelectorAll("section:not(.hero) h2, .intro, .text, .photo, .listed, .rooms, .hall, .gallery > *, form, .amen article, .services article, iframe, details, .facts li").forEach(el => {
+    if (el.parentElement.closest(".text, .services article")) return;
+    const i = [...el.parentElement.children].indexOf(el);
+    if (el.matches(".gallery > *, .amen article, .services article, .facts li")) el.style.setProperty("--d", (i % 5) * 0.1 + "s");
+    el.classList.add("reveal");
+    seen.observe(el);
+  });
+}
 </script>
 </body>
 </html>
